@@ -1,0 +1,25 @@
+# Docker Compose — Pipeline Monitor
+# Session 2: database only. Backend and frontend services will be added later.
+
+services:
+  db:
+    image: postgres:16-alpine          # lightweight PostgreSQL image
+    container_name: pipeline-monitor-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"  # host port : container port
+    volumes:
+      - pgdata:/var/lib/postgresql/data                         # keeps data after restart
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro  # runs once at first start
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
