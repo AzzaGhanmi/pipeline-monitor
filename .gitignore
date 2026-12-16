@@ -1,0 +1,30 @@
+# ===== Secrets (NEVER commit) =====
+.env
+*.env
+!.env.example
+
+# ===== Python (backend + scoring service) =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ===== Node / React (frontend) =====
+node_modules/
+dist/
+build/
+npm-debug.log*
+
+# ===== Docker / database data =====
+pgdata/
+*.log
+
+# ===== Editors & OS =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
