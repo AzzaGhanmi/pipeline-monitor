@@ -1,5 +1,5 @@
 # Docker Compose — Pipeline Monitor
-# Session 2: database only. Backend and frontend services will be added later.
+# Starts the database and the backend API.
 
 services:
   db:
@@ -20,6 +20,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  backend:
+    build: ./backend
+    container_name: pipeline-monitor-backend
+    restart: unless-stopped
+    environment:
+      # "db" is the name of the database service on the Docker network
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy     # wait until PostgreSQL is ready
 
 volumes:
   pgdata:
