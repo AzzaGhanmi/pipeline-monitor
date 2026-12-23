@@ -33,7 +33,9 @@ def test_risk_levels_boundaries():
 
 def test_no_runs_gives_unknown():
     result = compute_risk_score([])
-    assert result == {"score": 50, "level": "unknown", "runs_analyzed": 0}
+    assert result["score"] == 50
+    assert result["level"] == "unknown"
+    assert result["runs_analyzed"] == 0
 
 
 def test_healthy_pipeline_is_low_risk():
@@ -79,3 +81,22 @@ def test_only_last_10_runs_are_used():
     result = compute_risk_score(old_failures + recent_successes)
     assert result["runs_analyzed"] == 10
     assert result["score"] == 0
+
+
+# ---------- reasons (explanation of the score) ----------
+
+def test_reasons_explain_each_rule():
+    runs = [run("success", 100), run("failed", 100), run("failed", 300)]
+    reasons = compute_risk_score(runs)["reasons"]
+    assert reasons == [
+        "2/3 recent runs failed (+40)",
+        "Last run failed (+15)",
+        "Last run 3.0x slower than average (+35)",
+    ]
+
+
+def test_reasons_for_healthy_pipeline():
+    runs = [run("success", 100), run("success", 100)]
+    assert compute_risk_score(runs)["reasons"] == [
+        "All recent runs succeeded with a stable duration"
+    ]
