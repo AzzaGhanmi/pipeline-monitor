@@ -1,5 +1,6 @@
 # Docker Compose — Pipeline Monitor
-# Starts the database and the backend API.
+# Starts the 3 layers: database, backend API and frontend.
+# Usage: docker compose up --build   ->   http://localhost:3000
 
 services:
   db:
@@ -34,6 +35,15 @@ services:
     depends_on:
       db:
         condition: service_healthy     # wait until PostgreSQL is ready
+
+  frontend:
+    build: ./frontend
+    container_name: pipeline-monitor-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"                      # open http://localhost:3000
+    depends_on:
+      - backend
 
 volumes:
   pgdata:
