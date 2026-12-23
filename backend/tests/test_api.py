@@ -156,3 +156,14 @@ def test_deleting_pipeline_deletes_its_runs():
     client.delete(f"/pipelines/{pipeline['id']}")
     recreated = create_pipeline()
     assert client.get(f"/pipelines/{recreated['id']}/runs").json() == []
+
+
+def test_pipeline_stats_are_computed():
+    pipeline = create_pipeline()
+    client.post(f"/pipelines/{pipeline['id']}/runs", json={"status": "success", "duration_seconds": 100})
+    client.post(f"/pipelines/{pipeline['id']}/runs", json={"status": "failed", "duration_seconds": 300})
+    stats = client.get(f"/pipelines/{pipeline['id']}").json()["stats"]
+    assert stats["total_runs"] == 2
+    assert stats["success_rate"] == 50.0
+    assert stats["avg_duration_seconds"] == 200.0
+    assert stats["last_status"] == "failed"
