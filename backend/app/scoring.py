@@ -35,17 +35,23 @@ def failure_rate(runs):
     return failed / len(runs)
 
 
-def slowness_points(runs):
-    """Compare the last run duration with the average of the previous runs."""
+def slowness_ratio(runs):
+    """How many times slower the last run is compared to the average of the previous ones."""
     if len(runs) < 2:
-        return 0  # not enough history to compare
+        return None  # not enough history to compare
 
     previous = runs[:-1]
     average = sum(run["duration_seconds"] for run in previous) / len(previous)
     if average == 0:
-        return 0
+        return None
+    return runs[-1]["duration_seconds"] / average
 
-    ratio = runs[-1]["duration_seconds"] / average
+
+def slowness_points(runs):
+    """Points given when the last run is abnormally slow."""
+    ratio = slowness_ratio(runs)
+    if ratio is None:
+        return 0
     if ratio >= 2:
         return VERY_SLOW_RUN_POINTS
     if ratio >= 1.5:
@@ -71,17 +77,38 @@ def compute_risk_score(runs):
               "status" ("success" or "failed") and "duration_seconds" (int).
 
     Returns:
-        dict with "score" (int 0-100), "level" and "runs_analyzed".
+        dict with "score" (int 0-100), "level", "runs_analyzed"
+        and "reasons" (list of sentences explaining the score).
     """
     if not runs:
-        return {"score": NO_RUNS_SCORE, "level": "unknown", "runs_analyzed": 0}
+        return {"score": NO_RUNS_SCORE, "level": "unknown", "runs_analyzed": 0,
+                "reasons": ["No runs recorded yet: risk is unknown"]}
 
     recent = runs[-MAX_RUNS:]
+    reasons = []
 
-    score = failure_rate(recent) * FAILURE_RATE_WEIGHT
-    if recent[-1]["status"] == "failed":
-        score += LAST_RUN_FAILED_POINTS
-    score += slowness_points(recent)
+    # Rule 1: failure rate
+    rate = failure_rate(recent)
+    failure_points = rate * FAILURE_RATE_WEIGHT
+    if rate > 0:
+        failed = sum(1 for run in recent if run["status"] == "failed")
+        reasons.append(f"{failed}/{len(recent)} recent runs failed (+{round(failure_points)})")
 
+    # Rule 2: last run failed
+    last_failed_points = LAST_RUN_FAILED_POINTS if recent[-1]["status"] == "failed" else 0
+    if last_failed_points:
+        reasons.append(f"Last run failed (+{last_failed_points})")
+
+    # Rule 3: abnormal slowness
+    slow_points = slowness_points(recent)
+    if slow_points:
+        ratio = slowness_ratio(recent)
+        reasons.append(f"Last run {ratio:.1f}x slower than average (+{slow_points})")
+
+    if not reasons:
+        reasons.append("All recent runs succeeded with a stable duration")
+
+    score = failure_points + last_failed_points + slow_points
     score = round(min(score, 100))  # keep the score between 0 and 100
-    return {"score": score, "level": risk_level(score), "runs_analyzed": len(recent)}
+    return {"score": score, "level": risk_level(score),
+            "runs_analyzed": len(recent), "reasons": reasons}

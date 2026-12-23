@@ -32,6 +32,15 @@ class RiskScore(BaseModel):
     score: int
     level: str
     runs_analyzed: int
+    reasons: list[str] = []
+
+
+class RunStats(BaseModel):
+    total_runs: int
+    success_rate: Optional[float] = None       # percentage, None if no runs
+    avg_duration_seconds: Optional[float] = None
+    last_run_at: Optional[datetime] = None
+    last_status: Optional[str] = None
 
 
 class PipelineRead(BaseModel):
@@ -48,6 +57,7 @@ class PipelineRead(BaseModel):
 
 class PipelineWithRisk(PipelineRead):
     risk: RiskScore
+    stats: RunStats
 
 
 # ---------- Runs ----------

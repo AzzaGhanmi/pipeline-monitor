@@ -49,5 +49,5 @@ latest runs of a pipeline, which the risk scoring service needs.
 
 ## Demo data
 
-4 pipelines with different health profiles: healthy, unstable (failures),
-getting slower, and never run.
+6 pipelines with different health profiles: healthy, unstable (failures),
+getting slower, never run, failing most of the time, and recovered after an old failure.

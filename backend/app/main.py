@@ -19,6 +19,7 @@ from app.schemas import (
     PipelineWithRisk,
     RiskScore,
     RunCreate,
+    RunStats,
     RunRead,
 )
 from app.scoring import compute_risk_score
@@ -64,9 +65,24 @@ def risk_of(pipeline: Pipeline) -> dict:
     return compute_risk_score(runs)
 
 
+def stats_of(pipeline: Pipeline) -> RunStats:
+    """Simple statistics on all the runs of a pipeline."""
+    runs = sorted(pipeline.runs, key=lambda r: r.started_at)
+    if not runs:
+        return RunStats(total_runs=0)
+    successes = sum(1 for r in runs if r.status == "success")
+    return RunStats(
+        total_runs=len(runs),
+        success_rate=round(100 * successes / len(runs), 1),
+        avg_duration_seconds=round(sum(r.duration_seconds for r in runs) / len(runs), 1),
+        last_run_at=runs[-1].started_at,
+        last_status=runs[-1].status,
+    )
+
+
 def with_risk(pipeline: Pipeline) -> PipelineWithRisk:
     data = PipelineRead.model_validate(pipeline).model_dump()
-    return PipelineWithRisk(**data, risk=RiskScore(**risk_of(pipeline)))
+    return PipelineWithRisk(**data, risk=RiskScore(**risk_of(pipeline)), stats=stats_of(pipeline))
 
 
 # ---------- Health ----------
