@@ -2,7 +2,7 @@
 
 > A web platform to track data pipelines (ETL/ELT jobs), log their runs, and flag the ones most likely to fail.
 
-Federated project — IRM 2, Semester 1 — École Polytechnique Internationale (Tunis).
+Capstone project — IRM 2, Semester 1 — École Polytechnique Internationale (Tunis).
 
 ![Pipeline Monitor dashboard](docs/screenshots/dashboard.png)
 
